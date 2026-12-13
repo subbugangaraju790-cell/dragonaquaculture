@@ -1,0 +1,436 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DRAGON AQUACULTURE | Live Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+  --bg:#07110d;
+  --panel:#101d17;
+  --green:#39f58a;
+  --text:#eafff1;
+  --muted:#91a99b;
+  --border:#203b2c;
+  --red:#ff5252;
+  --orange:#ffb347;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+header{
+  background:#0b1711;
+  border-bottom:1px solid var(--border);
+  padding:20px 5%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:15px;
+}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{
+  width:55px;height:55px;
+  display:grid;place-items:center;
+  background:#173c27;border-radius:15px;
+  font-size:32px;
+}
+.brand h1{font-size:21px;letter-spacing:1px}
+.brand p{color:var(--muted);font-size:11px;margin-top:6px}
+.connection{
+  color:var(--green);
+  border:1px solid #286d45;
+  padding:10px 15px;border-radius:20px;font-size:12px;
+}
+.container{max-width:1450px;padding:30px 5%;margin:auto}
+.welcome{
+  display:flex;justify-content:space-between;
+  align-items:center;flex-wrap:wrap;gap:15px;
+}
+.welcome h2{font-size:25px}
+.welcome p{color:var(--muted);margin-top:8px;font-size:13px}
+button{
+  background:#153c27;color:var(--green);
+  border:1px solid #286d45;border-radius:8px;
+  padding:11px 20px;cursor:pointer;
+}
+button:hover{background:#205b38}
+.section-title{margin:30px 0 17px;font-size:18px}
+.sensor-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:18px;
+}
+.card,.chart-card{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:15px;padding:22px;min-width:0;
+}
+.card p{color:var(--muted);font-size:12px;font-weight:bold}
+.value{
+  color:var(--green);font-size:34px;
+  font-weight:bold;margin:18px 0 7px;
+}
+.card span{color:var(--muted);font-size:12px}
+.status{
+  display:inline-block;padding:8px 12px;
+  border-radius:20px;background:#173d28;
+  color:var(--green);font-size:16px;margin:15px 0;
+  font-weight:bold;
+}
+.status.off{color:var(--orange);background:#3b2820}
+.status.unknown{color:#ff7373;background:#461e23}
+.chart-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:18px;
+}
+.chart-card h3{font-size:15px;margin-bottom:20px}
+.chart-area{height:250px;position:relative}
+.alert{
+  background:#17251d;border-left:4px solid var(--green);
+  padding:17px;border-radius:8px;color:#c9e6d3;
+  font-size:14px;line-height:1.6;
+}
+.alert.warning{border-color:var(--orange);background:#30271a}
+.alert.error{border-color:var(--red);background:#321b20}
+.info{color:var(--muted);margin-top:13px;font-size:12px}
+footer{
+  text-align:center;padding:25px;
+  border-top:1px solid var(--border);
+  color:var(--muted);font-size:12px;
+}
+@media(max-width:900px){
+  .sensor-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:600px){
+  .sensor-grid,.chart-grid{grid-template-columns:1fr}
+  .brand h1{font-size:17px}
+  .welcome h2{font-size:20px}
+  .container{padding:22px 4%}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">🐉</div>
+    <div>
+      <h1>DRAGON AQUACULTURE</h1>
+      <p>SMART WATER • HEALTHY FISH • BETTER FARMING</p>
+    </div>
+  </div>
+  <div class="connection" id="connection">● CONNECTING</div>
+</header>
+
+<main class="container">
+
+<section class="welcome">
+  <div>
+    <h2>Farm Monitoring Dashboard</h2>
+    <p>Real-Time IoT Water Quality Monitoring System</p>
+  </div>
+  <button onclick="loadData()">↻ Refresh Now</button>
+</section>
+
+<h3 class="section-title">Water Quality Overview</h3>
+
+<section class="sensor-grid">
+  <div class="card">
+    <p>DISSOLVED OXYGEN</p>
+    <div class="value" id="doValue">--</div>
+    <span>mg/L</span>
+  </div>
+  <div class="card">
+    <p>WATER pH</p>
+    <div class="value" id="phValue">--</div>
+    <span>pH level</span>
+  </div>
+  <div class="card">
+    <p>TEMPERATURE</p>
+    <div class="value" id="tempValue">--</div>
+    <span>°C</span>
+  </div>
+  <div class="card">
+    <p>TURBIDITY</p>
+    <div class="value" id="turbValue">--</div>
+    <span>NTU</span>
+  </div>
+</section>
+
+<h3 class="section-title">Aerator Monitoring</h3>
+
+<section class="sensor-grid">
+  <div class="card">
+    <p>AERATOR STATUS</p>
+    <div id="aeratorStatus" class="status unknown">WAITING</div>
+    <br><span>1 = ON | 0 = OFF</span>
+  </div>
+  <div class="card">
+    <p>LAST UPDATE</p>
+    <div class="value" style="font-size:20px" id="lastUpdate">--</div>
+    <span>ThingSpeak Cloud</span>
+  </div>
+  <div class="card">
+    <p>DATA ENTRY</p>
+    <div class="value" style="font-size:25px" id="entryId">--</div>
+    <span>Latest entry ID</span>
+  </div>
+  <div class="card">
+    <p>DATA AGE</p>
+    <div class="value" style="font-size:25px" id="dataAge">--</div>
+    <span>Seconds since update</span>
+  </div>
+</section>
+
+<h3 class="section-title">Live Sensor Analytics</h3>
+
+<section class="chart-grid">
+  <div class="chart-card">
+    <h3>DISSOLVED OXYGEN (mg/L)</h3>
+    <div class="chart-area"><canvas id="doChart"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <h3>pH LEVEL</h3>
+    <div class="chart-area"><canvas id="phChart"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <h3>WATER TEMPERATURE (°C)</h3>
+    <div class="chart-area"><canvas id="tempChart"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <h3>TURBIDITY (NTU)</h3>
+    <div class="chart-area"><canvas id="turbChart"></canvas></div>
+  </div>
+</section>
+
+<h3 class="section-title">System Alerts</h3>
+<div class="alert" id="alerts">Waiting for ThingSpeak sensor data...</div>
+<div class="info" id="systemInfo">System initializing...</div>
+
+</main>
+
+<footer>
+🐉 DRAGON AQUACULTURE<br><br>
+Powered by ESP32 + IoT + ThingSpeak
+</footer>
+
+<script>
+// ====================================
+// THINGSPEAK CONFIGURATION
+// ====================================
+
+const CHANNEL_ID = "3613220";
+const READ_API_KEY = "5NNIGY4OA09UKAA7";
+
+const REFRESH_INTERVAL = 20000;
+const MAX_POINTS = 30;
+
+// ====================================
+// CHART CONFIGURATION
+// ====================================
+
+const chartOptions = {
+  responsive:true,
+  maintainAspectRatio:false,
+  animation:false,
+  plugins:{legend:{display:false}},
+  scales:{
+    x:{
+      ticks:{color:"#91a99b",maxTicksLimit:6},
+      grid:{color:"#203b2c"}
+    },
+    y:{
+      ticks:{color:"#91a99b"},
+      grid:{color:"#203b2c"}
+    }
+  }
+};
+
+function createChart(id,label){
+  return new Chart(document.getElementById(id),{
+    type:"line",
+    data:{
+      labels:[],
+      datasets:[{
+        label:label,
+        data:[],
+        borderColor:"#39f58a",
+        backgroundColor:"rgba(57,245,138,0.10)",
+        fill:true,
+        tension:0.35,
+        pointRadius:2
+      }]
+    },
+    options:chartOptions
+  });
+}
+
+const charts={
+  do:createChart("doChart","Dissolved Oxygen"),
+  ph:createChart("phChart","pH"),
+  temp:createChart("tempChart","Temperature"),
+  turb:createChart("turbChart","Turbidity")
+};
+
+function setText(id,value){
+  document.getElementById(id).textContent=value;
+}
+
+function isValid(value){
+  return value!==null &&
+         value!==undefined &&
+         value!=="" &&
+         Number.isFinite(Number(value));
+}
+
+function setConnection(connected,message){
+  const el=document.getElementById("connection");
+  el.textContent=connected
+    ? "● LIVE CONNECTED"
+    : "● "+message;
+  el.style.color=connected?"#39f58a":"#ff7373";
+}
+
+function updateChart(chart,feeds,field){
+  const validFeeds=feeds.filter(f=>isValid(f[field]));
+  chart.data.labels=validFeeds.map(f=>
+    new Date(f.created_at).toLocaleTimeString([],{
+      hour:"2-digit",minute:"2-digit"
+    })
+  );
+  chart.data.datasets[0].data=validFeeds.map(f=>Number(f[field]));
+  chart.update();
+}
+
+// ====================================
+// LOAD LIVE DATA
+// ====================================
+
+async function loadData(){
+  try{
+    let url=
+      `https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds.json?results=${MAX_POINTS}`;
+
+    if(READ_API_KEY.trim()){
+      url+=`&api_key=${encodeURIComponent(READ_API_KEY.trim())}`;
+    }
+
+    const response=await fetch(url,{cache:"no-store"});
+
+    if(!response.ok){
+      throw new Error("ThingSpeak error: "+response.status);
+    }
+
+    const result=await response.json();
+    const feeds=result.feeds||[];
+
+    if(!feeds.length){
+      throw new Error("No sensor data available.");
+    }
+
+    const latest=feeds[feeds.length-1];
+
+    const oxygen=latest.field1;
+    const ph=latest.field2;
+    const temperature=latest.field3;
+    const turbidity=latest.field4;
+    const aerator=latest.field5;
+
+    // SENSOR VALUES
+
+    setText("doValue",isValid(oxygen)?Number(oxygen).toFixed(2):"--");
+    setText("phValue",isValid(ph)?Number(ph).toFixed(2):"--");
+    setText("tempValue",isValid(temperature)?Number(temperature).toFixed(1):"--");
+    setText("turbValue",isValid(turbidity)?Number(turbidity).toFixed(1):"--");
+
+    // AERATOR STATUS
+
+    const aeratorEl=document.getElementById("aeratorStatus");
+
+    if(isValid(aerator) && [0,1].includes(Number(aerator))){
+      const on=Number(aerator)===1;
+      aeratorEl.textContent=on?"AERATOR ON":"AERATOR OFF";
+      aeratorEl.className=on?"status":"status off";
+    }else{
+      aeratorEl.textContent="UNKNOWN";
+      aeratorEl.className="status unknown";
+    }
+
+    // TIMESTAMP AND ENTRY
+
+    const timestamp=new Date(latest.created_at);
+    const age=(Date.now()-timestamp.getTime())/1000;
+    const stale=!Number.isFinite(age)||age>180;
+
+    setText("lastUpdate",timestamp.toLocaleTimeString());
+    setText("entryId",latest.entry_id||"--");
+    setText("dataAge",Number.isFinite(age)
+      ?Math.max(0,Math.round(age))+" s":"--");
+
+    // LIVE CHARTS
+
+    updateChart(charts.do,feeds,"field1");
+    updateChart(charts.ph,feeds,"field2");
+    updateChart(charts.temp,feeds,"field3");
+    updateChart(charts.turb,feeds,"field4");
+
+    // ALERTS
+
+    const alerts=[];
+
+    if(!isValid(oxygen)){
+      alerts.push("DO sensor reading missing.");
+    }else if(Number(oxygen)<4){
+      alerts.push("Low dissolved oxygen. Check aerator.");
+    }
+
+    if(!isValid(ph))alerts.push("pH data missing.");
+    if(!isValid(temperature))alerts.push("Temperature data missing.");
+    if(!isValid(turbidity))alerts.push("Turbidity data missing.");
+
+    if(!isValid(aerator)||![0,1].includes(Number(aerator))){
+      alerts.push("Aerator status unavailable.");
+    }
+
+    if(stale)alerts.push("Latest data is older than 3 minutes.");
+
+    const alertEl=document.getElementById("alerts");
+
+    alertEl.textContent=alerts.length
+      ?"⚠ "+alerts.join(" ")
+      :"✓ All monitored sensor fields have valid readings.";
+
+    alertEl.className="alert"+(alerts.length?" warning":"");
+
+    setText("systemInfo",stale
+      ?"Data is old. Check ESP32 and Wi-Fi."
+      :"Latest ThingSpeak data received successfully.");
+
+    setConnection(!stale,stale?"DATA STALE":"LIVE CONNECTED");
+
+  }catch(error){
+    setConnection(false,"CONNECTION ERROR");
+
+    const alertEl=document.getElementById("alerts");
+    alertEl.textContent="⚠ "+error.message;
+    alertEl.className="alert error";
+
+    setText("systemInfo",
+      "Check channel permissions, internet and ESP32 upload.");
+  }
+}
+
+// ====================================
+// START DASHBOARD
+// ====================================
+
+loadData();
+setInterval(loadData,REFRESH_INTERVAL);
+
+</script>
+</body>
+</html>
